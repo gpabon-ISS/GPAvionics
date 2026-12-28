@@ -1165,6 +1165,44 @@
               </div>
             </div>
             <div class="s-group">
+              <div class="s-label">Data Relay (Cloudflare Worker)</div>
+              <div class="s-row">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <input
+                    type="text"
+                    id="relay-url"
+                    placeholder="https://your-worker.workers.dev"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    style="flex: 1"
+                  />
+                  <span
+                    id="relay-led"
+                    title="Relay status"
+                    style="
+                      width: 12px;
+                      height: 12px;
+                      border-radius: 50%;
+                      background: #666;
+                      flex: none;
+                      display: inline-block;
+                    "
+                  ></span>
+                  <button class="s-btn" id="btn-relay-test">Save &amp; Test</button>
+                </div>
+                <div
+                  id="relay-status"
+                  style="font-size: 11px; margin-top: 4px; min-height: 14px; color: #888"
+                ></div>
+              </div>
+              <div class="zone-help">
+                ADS-B traffic, airport lookups, VORs and waypoints come through
+                this relay. METAR LEDs use it first and switch to Iowa State
+                Mesonet (US and Canada) if it's down. Leave blank to use the
+                built-in address.
+              </div>
+            </div>
+            <div class="s-group">
               <div class="s-label">FLT &amp; WX Data Status</div>
               <div class="s-row">
                 <label class="inline"
@@ -1309,15 +1347,36 @@
               </div>
               <div class="s-row" style="margin-top: 10px">
                 <label for="carto-api-key">CARTO API Key (optional)</label>
-                <input
-                  type="text"
-                  id="carto-api-key"
-                  placeholder="Paste key from carto.com/basemaps/apikey"
-                  spellcheck="false"
-                />
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <input
+                    type="text"
+                    id="carto-api-key"
+                    placeholder="Paste key from carto.com/basemaps/apikey"
+                    spellcheck="false"
+                    style="flex: 1"
+                  />
+                  <span
+                    id="carto-key-led"
+                    title="Key status"
+                    style="
+                      width: 12px;
+                      height: 12px;
+                      border-radius: 50%;
+                      background: #666;
+                      flex: none;
+                      display: inline-block;
+                      transition: all 0.2s;
+                    "
+                  ></span>
+                </div>
+                <div
+                  id="carto-key-status"
+                  style="font-size: 11px; margin-top: 4px; min-height: 14px; color: #888"
+                ></div>
                 <div class="zone-help" style="margin-top: 4px">
                   Required for <strong>Dark Mode</strong> and bright city labels
-                  (day mode uses Esri and needs no key). Free keys available at
+                  (day mode uses Esri and needs no key). Saved automatically in
+                  this browser. Free keys available at
                   <a href="https://carto.com/basemaps/apikey/" target="_blank"
                     >carto.com/basemaps/apikey</a
                   >.
@@ -1837,51 +1896,46 @@
       device needs an internet connection while it's open.
 
 
-      IMPORTANT: HOW YOU OPEN IT AFFECTS RELIABILITY
-      ----------------------------------------------
-      Web browsers apply a security rule (CORS) that treats a file
-      opened directly from disk (a "file://" address) as untrusted.
-      Several of the data sources won't talk to a file:// page, so the
-      app has to route those requests through free public "CORS proxy"
-      servers. Those proxies are sometimes slow, rate-limited, or
-      briefly down — which is why traffic or METARs can occasionally
-      be sluggish or fail to load when you just double-click the file.
-      (If you see a gold banner at the top when it opens, that's why.)
+      WHERE THE LIVE DATA COMES FROM
+      ------------------------------
+      ADS-B traffic, airport lookups, VORs and waypoints come from
+      ADSB.lol and AviationWeather.gov. Those sites don't let web
+      pages read their data directly, however the page is opened or
+      hosted, so the app gets them through a small "data relay" (a
+      Cloudflare Worker). Its address is in Settings -> General ->
+      Data Relay, with a "Save & Test" button.
 
-      A few data sources work even from file:// because they're plain
-      image tiles (the map, and the US weather radar). The US radar
-      (NEXRAD) shows up reliably no matter how you open the file.
-      GLOBAL radar coverage and the live JSON feeds (ADS-B traffic,
-      METAR station data) need the page to be hosted (Options A/B
-      below) — opened straight from disk they depend on public CORS
-      proxies that are often down.
+      METAR LEDs use the relay first. If it's down, they switch to
+      Iowa State Mesonet, which needs no relay and covers the US and
+      Canada. Everything else (radar, NWS alerts, forecast, ISS and
+      satellites) loads directly.
 
-      MOST RELIABLE WAY TO RUN
-      ------------------------
-      Any ONE of these makes everything load fast and consistently,
-      because the page is then served over http:// instead of file://:
+      ADSB.lol limits how many requests are allowed per day. The app
+      saves requests by pausing traffic when it's not on screen. A
+      free key of your own raises the limit. It is stored in
+      Cloudflare as a secret named ADSBLOL_KEY, never in this file.
 
-        OPTION A — Tiny local server (best, free, 1 command):
-          If the computer has Python (Macs do; many PCs do too):
+      WAYS TO RUN IT
+      --------------
+        OPTION A — Tiny local server:
+          If the computer has Python (many do):
             1. Put GP_Avionics.html in a folder.
             2. Open Terminal / Command Prompt in that folder.
             3. Run:   python3 -m http.server 8000
                (on Windows, try:  python -m http.server 8000 )
             4. In the browser go to:  http://localhost:8000/GP_Avionics.html
-          Everything now loads reliably. Close the terminal to stop.
 
-        OPTION B — Free static hosting (great for sharing with family):
+        OPTION B — Free static hosting (best for phones and family):
           Upload GP_Avionics.html to any of these (all have free tiers)
-          and share the link — it just works in any browser, phone or PC:
+          and share the link — it works in any browser, phone or PC:
             • Netlify Drop  (https://app.netlify.com/drop — drag & drop)
             • Cloudflare Pages
             • GitHub Pages
-          This is the easiest way for non-technical family members:
-          they tap a link, nothing to install.
+          GPS on phones generally needs a hosted https:// link.
+          Everyone who uses the link shares your daily traffic limit.
 
-        OPTION C — Just double-click the file (simplest, less reliable):
-          Works, but depends on the public proxies described above.
-          Fine for casual use; expect occasional slow/failed loads.
+        OPTION C — Just double-click the file:
+          The relay works this way too. GPS may not.
 
 
       THE EASY WAY TO SHARE
@@ -1987,11 +2041,16 @@
 
       TROUBLESHOOTING
       ---------------
-      - Traffic / METARs slow or intermittent, console shows "CORS",
-        "403", "408", or "Too Many Requests": you're running the file
-        by double-clicking it (file://) and the public proxies are
-        busy. Use OPTION A (local server) or OPTION B (free hosting)
-        above — that removes the proxy dependency entirely.
+      - No traffic: open Settings -> General -> Data Relay and tap
+        "Save & Test".
+          "Relay unreachable"      check the address and your internet
+          "Relay needs new code"   paste the relay code into the
+                                   Cloudflare Worker and Deploy
+      - Traffic says "Limit reached": ADSB.lol's daily allowance is
+        used up. The app retries by itself. Add your own free
+        ADSB.lol key to the Worker to raise the limit.
+      - METARs say "backup": the relay is down, so they're coming from
+        Iowa State Mesonet. They're still current.
       - Blank map or no data: check the internet connection. Some
         public Wi-Fi networks block the data services.
       - Radar not showing: the US radar (NEXRAD) works in any mode and
@@ -2851,8 +2910,49 @@
         "https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
         { attribution: "© Esri", maxZoom: 19 },
       );
+      const CARTO_KEY_STORAGE = "aeroview-carto-api-key";
       function getCartoKey() {
-        return (document.getElementById("carto-api-key")?.value || "").trim();
+        const input = document.getElementById("carto-api-key");
+        const val = input ? input.value.trim() : "";
+        if (val) return val;
+        try {
+          return (localStorage.getItem(CARTO_KEY_STORAGE) || "").trim();
+        } catch (e) {
+          return "";
+        }
+      }
+      function setCartoKeyStatus(saved, msg) {
+        const led = document.getElementById("carto-key-led");
+        const st = document.getElementById("carto-key-status");
+        if (led) {
+          if (saved) {
+            led.style.background = "#4caf50";
+            led.style.boxShadow = "0 0 8px #4caf50";
+          } else {
+            led.style.background = "#666";
+            led.style.boxShadow = "none";
+          }
+        }
+        if (st) {
+          st.style.color = saved ? "#51cf66" : "#888";
+          st.textContent = msg || "";
+        }
+      }
+      function saveCartoKey(showMessage = true) {
+        const input = document.getElementById("carto-api-key");
+        const key = (input?.value || "").trim();
+        try {
+          if (key) {
+            localStorage.setItem(CARTO_KEY_STORAGE, key);
+            if (showMessage) setCartoKeyStatus(true, "Success — key saved");
+          } else {
+            localStorage.removeItem(CARTO_KEY_STORAGE);
+            if (showMessage) setCartoKeyStatus(false, "Key cleared");
+          }
+        } catch (e) {
+          if (showMessage) setCartoKeyStatus(false, "Could not save key");
+        }
+        updateCartoUrls();
       }
       function buildCartoUrl(path) {
         const key = getCartoKey();
@@ -2995,7 +3095,7 @@
         {
           key: "metar",
           label: "METAR LEDs",
-          refresh: () => loadViewportMETARs(),
+          refresh: () => loadViewportMETARs(true),
         },
         {
           key: "traffic",
@@ -3049,13 +3149,13 @@
           text = `100%${st.detail ? " · " + st.detail : ""}`;
         } else if (st.state === "error") {
           color = "#f44336";
-          text = "Not Responding";
+          text = st.detail || "Not Responding";
         } else if (st.state === "off") {
           color = "#888";
           text = "Off";
         } else {
           color = "#888";
-          text = "—";
+          text = st.detail || "—";
         }
         return `<div class="ds-row" style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(128,128,128,0.15);">
     <span class="ds-dot" style="width:9px;height:9px;border-radius:50%;background:${color};flex:none;box-shadow:0 0 4px ${color};"></span>
@@ -3082,73 +3182,91 @@
         });
       }
 
-      // ===== PROXY FETCH =====
-      // Wraps fetch with a timeout so a hung proxy can't stall the whole app
-      function fetchTimeout(url, options = {}, ms = 9000) {
+      // ===== NETWORK =====
+      // Wraps fetch with a timeout so one hung request can't stall the whole app
+      function fetchTimeout(url, options = {}, ms = 8000) {
         const ctrl = new AbortController();
         const id = setTimeout(() => ctrl.abort(), ms);
+        const externalSignal = options.signal;
+        if (externalSignal) {
+          if (externalSignal.aborted) {
+            clearTimeout(id);
+            ctrl.abort();
+          } else {
+            externalSignal.addEventListener("abort", () => ctrl.abort(), { once: true });
+          }
+        }
         return fetch(url, { ...options, signal: ctrl.signal }).finally(() =>
           clearTimeout(id),
         );
       }
 
-      async function fetchWithProxy(url, options = {}) {
-        const safeOptions = { ...options };
-        if (safeOptions.headers) {
-          const h = new Headers(safeOptions.headers);
-          h.delete("User-Agent");
-          safeOptions.headers = h;
-        }
-        // 1) Try direct — works for APIs that send CORS headers (adsb.lol etc.) and on http(s) hosting
-        try {
-          const res = await fetchTimeout(url, safeOptions);
-          if (res.ok) return res;
-        } catch (e) {}
-        // 2) CORS proxies. These are public/free and frequently rate-limit or go down,
-        //    which is why running from file:// is unreliable for JSON APIs.
-        //    IMPORTANT: every proxy target must be URL-ENCODED, otherwise the target's own
-        //    ?bbox=...&format=... query string collides with the proxy's parameters (=> 400).
-        const enc = encodeURIComponent(url);
-        const proxies = [
-          { fn: () => `https://corsproxy.io/?url=${enc}`, raw: true },
-          { fn: () => `https://api.allorigins.win/raw?url=${enc}`, raw: true },
-          {
-            fn: () => `https://api.codetabs.com/v1/proxy/?quest=${enc}`,
-            raw: true,
-          },
-          {
-            fn: () => `https://thingproxy.freeboard.io/fetch/${url}`,
-            raw: true,
-          },
-          { fn: () => `https://api.allorigins.win/get?url=${enc}`, raw: false },
-        ];
-        for (const p of proxies) {
+      // For services that allow browser access directly (api.weather.gov, OpenStreetMap):
+      // retries once if the network fails or the server has a hiccup.
+      async function fetchRetry(url, options = {}, ms = 10000) {
+        for (let attempt = 0; ; attempt++) {
           try {
-            const res = await fetchTimeout(p.fn());
-            if (res.ok) {
-              if (p.raw) {
-                // Validate it's real JSON, not a proxy error page
-                const txt = await res.text();
-                try {
-                  JSON.parse(txt);
-                  return new Response(txt, { status: 200 });
-                } catch (e) {
-                  continue;
-                } // not JSON — try next proxy
-              }
-              const json = await res.json();
-              if (json && json.contents != null) {
-                try {
-                  JSON.parse(json.contents);
-                  return new Response(json.contents, { status: 200 });
-                } catch (e) {
-                  continue;
-                }
-              }
-            }
-          } catch (e) {}
+            const res = await fetchTimeout(url, options, ms);
+            if (res.status < 500 || attempt >= 1) return res;
+          } catch (e) {
+            if (options.signal?.aborted || attempt >= 1) throw e;
+          }
+          await new Promise((r) => setTimeout(r, 700));
         }
-        throw new Error("Network request failed");
+      }
+
+      // ===== DATA RELAY =====
+      // ADSB.lol and AviationWeather.gov don't let web pages read their data (no CORS header),
+      // however this page is opened or hosted. The relay is a small Cloudflare Worker that
+      // fetches the data and passes it on.
+      const DEFAULT_RELAY_URL = "https://adsb-test.gpabon.workers.dev";
+      const RELAY_STORAGE = "aeroview-relay-url";
+      function cleanRelayUrl(raw) {
+        let v = (raw || "").trim();
+        if (!v) return "";
+        if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+        try {
+          return new URL(v).origin;
+        } catch (e) {
+          return "";
+        }
+      }
+      let relayUrl = DEFAULT_RELAY_URL;
+      try {
+        relayUrl =
+          cleanRelayUrl(localStorage.getItem(RELAY_STORAGE)) || DEFAULT_RELAY_URL;
+      } catch (e) {}
+      function setRelayUrl(raw) {
+        relayUrl = cleanRelayUrl(raw) || DEFAULT_RELAY_URL;
+        try {
+          if (relayUrl === DEFAULT_RELAY_URL) localStorage.removeItem(RELAY_STORAGE);
+          else localStorage.setItem(RELAY_STORAGE, relayUrl);
+        } catch (e) {}
+        document.getElementById("relay-url").value = relayUrl;
+      }
+      // Returns parsed JSON, or throws an Error carrying .status and .retryAfter (seconds)
+      async function relayJson(path, options = {}, ms = 15000) {
+        let res;
+        try {
+          res = await fetchTimeout(relayUrl + path, options, ms);
+        } catch (e) {
+          if (options.signal?.aborted) throw e;
+          throw new Error("Relay unreachable");
+        }
+        let body = null;
+        try {
+          body = await res.json();
+        } catch (e) {}
+        if (!res.ok || body === null) {
+          const err = new Error(
+            body?.error ||
+              (res.status === 404 ? "Relay needs new code" : `Relay error ${res.status}`),
+          );
+          err.status = res.status;
+          err.retryAfter = Number(body?.retryAfter) || 0;
+          throw err;
+        }
+        return body;
       }
 
       function haversine(lat1, lon1, lat2, lon2) {
@@ -3176,92 +3294,31 @@
         icao = icao.toUpperCase();
         if (AIRPORT_DB[icao]) return AIRPORT_DB[icao];
         try {
-          const res = await fetchWithProxy(
-            `https://aviationweather.gov/api/data/airport?ids=${icao}&format=json`,
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data) && data.length > 0) {
-              const stn = data[0];
-              const entry = {
-                name: stn.name || stn.site || icao,
-                lat: stn.lat,
-                lon: stn.lon,
-              };
-              AIRPORT_DB[icao] = entry;
-              return entry;
-            }
+          const data = await relayJson(`/airport?ids=${encodeURIComponent(icao)}`);
+          if (data.length > 0 && data[0].lat != null) {
+            const stn = data[0];
+            const entry = {
+              name: (stn.name || icao).trim(),
+              lat: stn.lat,
+              lon: stn.lon,
+            };
+            AIRPORT_DB[icao] = entry;
+            return entry;
           }
         } catch (e) {
           console.warn(`resolveAirport(${icao}) failed:`, e);
         }
-        // Fallback: try the METAR endpoint which returns station coords embedded in the response
+        // Fallback: the METAR report also carries the station's position
         try {
-          const res = await fetchWithProxy(
-            `https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=2`,
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data) && data.length > 0 && data[0].lat != null) {
-              const m = data[0];
-              const entry = { name: m.name || icao, lat: m.lat, lon: m.lon };
-              AIRPORT_DB[icao] = entry;
-              return entry;
-            }
+          const data = await relayJson(`/metar?ids=${encodeURIComponent(icao)}`);
+          if (data.length > 0 && data[0].lat != null) {
+            const m = data[0];
+            const entry = { name: m.name || icao, lat: m.lat, lon: m.lon };
+            AIRPORT_DB[icao] = entry;
+            return entry;
           }
         } catch (e) {}
         return null;
-      }
-
-      // Fetch all airports inside a bounding box and merge into AIRPORT_DB
-      async function resolveAirportsInRadius(
-        centerLat,
-        centerLon,
-        radiusMiles,
-      ) {
-        // Convert miles to rough degree offset (1° lat ≈ 69 mi)
-        const dLat = radiusMiles / 69;
-        const dLon = radiusMiles / (69 * Math.cos((centerLat * Math.PI) / 180));
-        const south = centerLat - dLat,
-          north = centerLat + dLat;
-        const west = centerLon - dLon,
-          east = centerLon + dLon;
-        let fetched = [];
-        try {
-          const res = await fetchWithProxy(
-            `https://aviationweather.gov/api/data/airport?bbox=${south.toFixed(4)},${west.toFixed(4)},${north.toFixed(4)},${east.toFixed(4)}&format=json`,
-          );
-          if (res.ok) fetched = await res.json();
-        } catch (e) {
-          console.warn("resolveAirportsInRadius bbox fetch failed:", e);
-        }
-        // Merge into cache & filter to actual radius
-        const found = [];
-        if (Array.isArray(fetched)) {
-          fetched.forEach((stn) => {
-            if (!stn.icaoId && !stn.id) return;
-            const id = (stn.icaoId || stn.id).toUpperCase();
-            if (!AIRPORT_DB[id])
-              AIRPORT_DB[id] = {
-                name: stn.name || stn.site || id,
-                lat: stn.lat,
-                lon: stn.lon,
-              };
-            if (
-              haversine(centerLat, centerLon, stn.lat, stn.lon) <= radiusMiles
-            )
-              found.push(id);
-          });
-        }
-        // Also include any cached airports within range
-        Object.entries(AIRPORT_DB).forEach(([k, a]) => {
-          if (
-            !found.includes(k) &&
-            haversine(centerLat, centerLon, a.lat, a.lon) <= radiusMiles
-          )
-            found.push(k);
-        });
-        return found;
       }
 
       // ===== SETTINGS UI =====
@@ -3347,100 +3404,243 @@
         );
       }
 
+      // Splits off the remarks, which hold sensor codes like TSNO that aren't weather
+      function metarBody(raw) {
+        return (raw || "").split(/\sRMK\b/)[0];
+      }
+      function hasThunderstorm(raw) {
+        // TS, +TSRA, VCTS... but not TSNO ("thunderstorm sensor not operating")
+        return /(^|\s)[+-]?(VC)?TS(?!NO)[A-Z]*(?=\s|$)/.test(metarBody(raw));
+      }
+      // Flight category from visibility (statute miles) and ceiling, used when a source
+      // doesn't supply one. FAA/NWS limits: LIFR <500 ft or <1 mi, IFR <1000 ft or <3 mi,
+      // MVFR up to 3000 ft or 5 mi, otherwise VFR.
+      function computeFlightCategory(raw, visMi) {
+        const body = metarBody(raw);
+        let ceiling = null;
+        for (const m of body.matchAll(/(?:^|\s)(?:BKN|OVC|VV)(\d{3})/g)) {
+          const ft = parseInt(m[1], 10) * 100;
+          if (ceiling === null || ft < ceiling) ceiling = ft;
+        }
+        const skyKnown =
+          ceiling !== null ||
+          /\s(CLR|SKC|NSC|NCD|CAVOK|FEW\d{3}|SCT\d{3})/.test(body);
+        const visKnown = visMi !== null && Number.isFinite(visMi);
+        const c = ceiling === null ? Infinity : ceiling;
+        const v = visKnown ? visMi : Infinity;
+        if (c < 500 || v < 1) return "LIFR";
+        if (c < 1000 || v < 3) return "IFR";
+        if (c <= 3000 || v <= 5) return "MVFR";
+        return skyKnown && visKnown ? "VFR" : "UNKNOWN"; // never guess VFR from half a report
+      }
+      function parseVis(v) {
+        if (v === null || v === undefined || v === "") return null;
+        const n = parseFloat(v); // AviationWeather sends "10+" for 10 or more
+        return Number.isFinite(n) ? n : null;
+      }
+
+      // --- Source 1: AviationWeather.gov through the relay (worldwide) ---
+      async function fetchMetarsRelay(box) {
+        const bbox = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(2)).join(",");
+        const data = await relayJson(`/metar?bbox=${bbox}`, {}, 15000);
+        if (!Array.isArray(data)) throw new Error("Relay needs new code");
+        return data
+          .filter((m) => m.icaoId && m.lat != null && m.lon != null)
+          .map((m) => ({
+            icao: m.icaoId,
+            name: m.name || m.icaoId,
+            lat: m.lat,
+            lon: m.lon,
+            cat: (
+              m.fltCat || computeFlightCategory(m.rawOb, parseVis(m.visib))
+            ).toUpperCase(),
+            wspd: m.wspd || 0,
+            wgst: m.wgst || 0,
+            rawOb: m.rawOb || "",
+            time: m.obsTime ? m.obsTime * 1000 : null,
+          }));
+      }
+
+      // --- Source 2: Iowa State Mesonet, direct (US and Canada) ---
+      // It's organised by state/province, so work out which ones are in view. [S, W, N, E]
+      const IEM_BOXES = {
+        AL: [30.1, -88.5, 35.1, -84.8], AK: [51, -180, 71.5, -129.9],
+        AZ: [31.3, -114.9, 37.1, -109], AR: [33, -94.7, 36.6, -89.6],
+        CA: [32.5, -124.5, 42.1, -114.1], CO: [36.9, -109.1, 41.1, -102],
+        CT: [40.9, -73.8, 42.1, -71.7], DE: [38.4, -75.8, 39.9, -75],
+        FL: [24.4, -87.7, 31.1, -79.9], GA: [30.3, -85.7, 35.1, -80.8],
+        HI: [18.8, -160.4, 22.4, -154.7], ID: [41.9, -117.3, 49.1, -111],
+        IL: [36.9, -91.6, 42.6, -87], IN: [37.7, -88.2, 41.8, -84.7],
+        IA: [40.3, -96.7, 43.6, -90.1], KS: [36.9, -102.1, 40.1, -94.5],
+        KY: [36.4, -89.6, 39.2, -81.9], LA: [28.8, -94.1, 33.1, -88.7],
+        ME: [42.9, -71.2, 47.5, -66.8], MD: [37.8, -79.5, 39.8, -75],
+        MA: [41.1, -73.6, 42.9, -69.8], MI: [41.6, -90.5, 48.4, -82.3],
+        MN: [43.4, -97.3, 49.5, -89.4], MS: [30, -91.7, 35.1, -88],
+        MO: [35.9, -95.8, 40.7, -89], MT: [44.3, -116.1, 49.1, -104],
+        NE: [39.9, -104.1, 43.1, -95.2], NV: [34.9, -120.1, 42.1, -114],
+        NH: [42.6, -72.6, 45.4, -70.6], NJ: [38.8, -75.6, 41.4, -73.8],
+        NM: [31.2, -109.1, 37.1, -102.9], NY: [40.4, -79.8, 45.1, -71.8],
+        NC: [33.7, -84.4, 36.7, -75.4], ND: [45.9, -104.1, 49.1, -96.5],
+        OH: [38.3, -84.9, 42.4, -80.5], OK: [33.6, -103.1, 37.1, -94.4],
+        OR: [41.9, -124.7, 46.4, -116.4], PA: [39.6, -80.6, 42.4, -74.6],
+        PR: [17.6, -67.4, 18.6, -65.1], RI: [41.1, -71.9, 42.1, -71.1],
+        SC: [32, -83.4, 35.3, -78.4], SD: [42.4, -104.1, 46, -96.4],
+        TN: [34.9, -90.4, 36.8, -81.6], TX: [25.7, -106.7, 36.6, -93.4],
+        UT: [36.9, -114.1, 42.1, -109], VT: [42.7, -73.5, 45.1, -71.4],
+        VA: [36.5, -83.7, 39.5, -75.1], WA: [45.5, -124.9, 49.1, -116.9],
+        WV: [37.1, -82.7, 40.7, -77.7], WI: [42.4, -92.9, 47.2, -86.7],
+        WY: [40.9, -111.1, 45.1, -104],
+        CA_AB: [48.9, -120.1, 60.1, -109.9], CA_BC: [48.2, -139.1, 60.1, -114],
+        CA_MB: [48.9, -102.1, 60.1, -88.9], CA_NB: [44.5, -69.1, 48.1, -63.7],
+        CA_NF: [46.5, -67.9, 60.5, -52.5], CA_NS: [43.3, -66.5, 47.1, -59.6],
+        CA_NT: [59.9, -136.6, 79, -101.9], CA_NU: [51.5, -121, 83.2, -61],
+        CA_ON: [41.6, -95.2, 56.9, -74.3], CA_PE: [45.9, -64.5, 47.1, -61.9],
+        CA_QC: [44.9, -79.8, 62.6, -57.1], CA_SK: [48.9, -110.1, 60.1, -101.3],
+        CA_YT: [59.9, -141.1, 69.7, -123.8],
+      };
+      const iemCache = {}; // network -> { time, rows }
+      async function fetchIemNetwork(net) {
+        const hit = iemCache[net];
+        if (hit && Date.now() - hit.time < 120000) return hit.rows;
+        const res = await fetchTimeout(
+          `https://mesonet.agron.iastate.edu/api/1/currents.json?network=${net}_ASOS`,
+          {},
+          12000,
+        );
+        if (!res.ok) throw new Error(`Mesonet HTTP ${res.status}`);
+        const rows = (await res.json()).data || [];
+        iemCache[net] = { time: Date.now(), rows };
+        return rows;
+      }
+      async function fetchMetarsIEM(box) {
+        const nets = Object.keys(IEM_BOXES).filter((k) => {
+          const [s, w, n, e] = IEM_BOXES[k];
+          return s <= box.n && n >= box.s && w <= box.e && e >= box.w;
+        });
+        if (nets.length === 0)
+          throw new Error("No backup METAR source for this area");
+        const results = await Promise.allSettled(nets.map(fetchIemNetwork));
+        const good = results.filter((r) => r.status === "fulfilled");
+        if (good.length === 0) throw new Error("Backup METAR source not responding");
+        const out = {};
+        good
+          .flatMap((r) => r.value)
+          .forEach((d) => {
+            if (!d.raw || d.lat == null || d.lon == null) return;
+            if (d.lat < box.s || d.lat > box.n || d.lon < box.w || d.lon > box.e) return;
+            const time = Date.parse(d.utc_valid);
+            if (!(Date.now() - time < 2 * 3600000)) return; // skip stations that stopped reporting
+            const m = d.raw.match(/^(?:METAR |SPECI )?(?:COR )?([A-Z0-9]{4})\s/);
+            const icao = m ? m[1] : d.station;
+            out[icao] = {
+              icao,
+              name: d.name || icao,
+              lat: d.lat,
+              lon: d.lon,
+              cat: computeFlightCategory(d.raw, parseVis(d.vsby)),
+              wspd: d.sknt || 0,
+              wgst: d.gust || 0,
+              rawOb: d.raw,
+              time,
+            };
+          });
+        return { list: Object.values(out), missing: nets.length - good.length };
+      }
+
+      const escHtml = (t) =>
+        String(t).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
       let metarSeq = 0;
-      async function loadViewportMETARs() {
-        const mySeq = ++metarSeq; // guard against overlapping calls rendering stale data
+      let metarLoaded = null; // { box, time } of what's on the map now
+      function clearMetarLayer() {
+        if (metarLayerGroup) map.removeLayer(metarLayerGroup);
+        metarLayerGroup = null;
+        metarLoaded = null;
+      }
+      async function loadViewportMETARs(force = false) {
         const b = map.getBounds();
-        const south = b.getSouth(),
-          west = b.getWest(),
-          north = b.getNorth(),
-          east = b.getEast();
+        const view = {
+          s: Math.max(-90, b.getSouth()),
+          w: Math.max(-180, b.getWest()),
+          n: Math.min(90, b.getNorth()),
+          e: Math.min(180, b.getEast()),
+        };
         // Skip at very low zoom to avoid fetching thousands of stations
-        if (map.getZoom() < 5) {
-          if (metarLayerGroup) {
-            map.removeLayer(metarLayerGroup);
-            metarLayerGroup = null;
-          }
-          ledMarkers = [];
+        if (map.getZoom() < 5 || view.w >= view.e) {
+          ++metarSeq;
+          clearMetarLayer();
           dataStatus.set("metar", "idle", 0, "zoom in");
           setStatus("Zoom in to see METAR stations", "");
           return;
         }
-        dataStatus.set("metar", "loading", 15);
+        // Small pans and zoom-ins are already covered by what we loaded a moment ago
+        if (
+          !force &&
+          metarLoaded &&
+          Date.now() - metarLoaded.time < 120000 &&
+          view.s >= metarLoaded.box.s &&
+          view.w >= metarLoaded.box.w &&
+          view.n <= metarLoaded.box.n &&
+          view.e <= metarLoaded.box.e
+        )
+          return;
+        const mySeq = ++metarSeq; // guard against overlapping calls rendering stale data
+        // Fetch a little more than the view so short pans don't need a new request
+        const padLat = (view.n - view.s) * 0.2,
+          padLon = (view.e - view.w) * 0.2;
+        const box = {
+          s: Math.max(-90, view.s - padLat),
+          w: Math.max(-180, view.w - padLon),
+          n: Math.min(90, view.n + padLat),
+          e: Math.min(180, view.e + padLon),
+        };
+        dataStatus.set("metar", "loading", 30);
         setStatus("Loading METARs...");
-        let weatherData = {};
+        let stations,
+          source = "AviationWeather",
+          note = "";
         try {
-          // mostRecentForEachStation=true returns ONE current ob per station — far smaller & faster than hours=2
-          const url = `https://aviationweather.gov/api/data/metar?bbox=${south.toFixed(3)},${west.toFixed(3)},${north.toFixed(3)},${east.toFixed(3)}&format=json&mostRecentForEachStation=true`;
-          // Race a direct fetch against the proxy chain — whichever returns valid JSON first wins.
-          const direct = (async () => {
-            const r = await fetchTimeout(url);
-            if (!r.ok) throw new Error("direct");
-            return r;
-          })();
-          const viaProxy = fetchWithProxy(url);
-          dataStatus.set("metar", "loading", 45);
-          let res;
+          stations = await fetchMetarsRelay(box);
+        } catch (relayErr) {
+          if (mySeq !== metarSeq) return;
+          console.warn("METAR relay failed, using Mesonet:", relayErr.message);
+          dataStatus.set("metar", "loading", 60);
           try {
-            res = await Promise.any([direct, viaProxy]);
-          } catch (e) {
-            res = null;
-          }
-          if (mySeq !== metarSeq) return; // a newer call superseded us — abandon this stale render
-          if (res && res.ok) {
-            dataStatus.set("metar", "loading", 75);
-            const data = await res.json();
-            if (Array.isArray(data)) {
-              data.forEach((m) => {
-                if (!m.icaoId || m.lat == null || m.lon == null) return;
-                const icao = m.icaoId;
-                if (!AIRPORT_DB[icao])
-                  AIRPORT_DB[icao] = {
-                    name: m.name || icao,
-                    lat: m.lat,
-                    lon: m.lon,
-                  };
-                const rawOb = m.rawOb || "";
-                weatherData[icao] = {
-                  lat: m.lat,
-                  lon: m.lon,
-                  cat: (m.fltCat || "UNKNOWN").toUpperCase(),
-                  wspd: m.wspd || 0,
-                  wgst: m.wgst || 0,
-                  rawOb,
-                  isTS:
-                    rawOb.includes("TS") ||
-                    (m.wxString && m.wxString.includes("TS")),
-                };
-              });
-            }
-          } else {
-            if (mySeq === metarSeq) {
-              dataStatus.set("metar", "error", 0);
-              setStatus("METAR service not responding", "error");
-            }
+            const r = await fetchMetarsIEM(box);
+            stations = r.list;
+            source = "Iowa Mesonet";
+            note = r.missing ? ", some missing" : ", backup";
+          } catch (iemErr) {
+            if (mySeq !== metarSeq) return;
+            // Keep the last LEDs for a while, but never leave hour-old weather looking current
+            if (metarLoaded && Date.now() - metarLoaded.time > 3600000)
+              clearMetarLayer();
+            dataStatus.set("metar", "error", 0);
+            setStatus(`METARs unavailable: ${relayErr.message}. ${iemErr.message}.`, "error");
             return;
           }
-        } catch (e) {
-          console.warn("Viewport METAR fetch failed:", e);
-          if (mySeq === metarSeq) dataStatus.set("metar", "error", 0);
-          return;
         }
-        if (mySeq !== metarSeq) return;
-        activeAirports = Object.keys(weatherData);
-        // Build all markers into ONE LayerGroup, then swap onto the map in a single operation (one reflow = fast)
+        if (mySeq !== metarSeq) return; // a newer call superseded us
+        activeAirports = stations.map((m) => m.icao);
+        // Build all markers into ONE LayerGroup, then swap it in with a single operation (fast)
         const newGroup = L.layerGroup();
-        Object.entries(weatherData).forEach(([icao, data]) => {
+        stations.forEach((data) => {
+          const icao = data.icao;
+          if (!AIRPORT_DB[icao])
+            AIRPORT_DB[icao] = { name: data.name, lat: data.lat, lon: data.lon };
           const color = getCatColor(data.cat);
+          const isTS = hasThunderstorm(data.rawOb);
           let windClass = "";
           if (data.wgst > 20 || data.wspd > 20) windClass = "wind-very-gusty";
           else if (data.wgst > 10 || data.wspd > 10) windClass = "wind-gusty";
-          const tsIcon = data.isTS
+          const tsIcon = isTS
             ? `<svg class="ts-icon" viewBox="0 0 24 24" fill="#FFD700" stroke="#000" stroke-width="1"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`
             : "";
           const icon = L.divIcon({
             className: "",
-            html: `<div class="airport-led-wrapper">${tsIcon}<div class="airport-led-circle ${windClass}" style="background:${color}"></div><div class="airport-led-label">${icao}</div></div>`,
+            html: `<div class="airport-led-wrapper">${tsIcon}<div class="airport-led-circle ${windClass}" style="background:${color}"></div><div class="airport-led-label">${escHtml(icao)}</div></div>`,
             iconSize: [22, 22],
             iconAnchor: [11, 11],
           });
@@ -3448,24 +3648,27 @@
             icon,
             pane: "airportPane",
           });
+          const gust = data.wgst > 0 ? ` G${Math.round(data.wgst)}kt` : "";
+          const observed = data.time
+            ? new Date(data.time).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })
+            : "unknown";
           marker.bindPopup(
-            `<b>${icao}</b> - ${AIRPORT_DB[icao]?.name || ""}<br><b>Category:</b> <span style="color:${color};font-weight:bold;">${data.cat}</span><br><b>Wind:</b> ${Math.round(data.wspd)}kt G${Math.round(data.wgst)}kt<br>${data.isTS ? '<b style="color:#d32f2f;"> THUNDERSTORM ACTIVE</b><br>' : ""}<hr style="margin:6px 0;border:0;border-top:1px solid #ccc;"><div style="font-family:monospace;font-size:11px;background:#f4f4f4;padding:6px;border-radius:4px;border:1px solid #ddd;word-break:break-all;max-width:280px;color:#000;">${data.rawOb || "Raw METAR unavailable"}</div>`,
+            `<b>${escHtml(icao)}</b> - ${escHtml(AIRPORT_DB[icao]?.name || "")}<br><b>Category:</b> <span style="color:${color};font-weight:bold;">${escHtml(data.cat)}</span><br><b>Wind:</b> ${Math.round(data.wspd)}kt${gust}<br><b>Observed:</b> ${observed} (your time)<br>${isTS ? '<b style="color:#d32f2f;"> THUNDERSTORM ACTIVE</b><br>' : ""}<hr style="margin:6px 0;border:0;border-top:1px solid #ccc;"><div style="font-family:monospace;font-size:11px;background:#f4f4f4;padding:6px;border-radius:4px;border:1px solid #ddd;word-break:break-all;max-width:280px;color:#000;">${escHtml(data.rawOb || "Raw METAR unavailable")}</div><div style="font-size:10px;color:#888;margin-top:4px;">Source: ${source}</div>`,
           );
           newGroup.addLayer(marker);
         });
-        if (mySeq !== metarSeq) return; // final guard before swapping onto the map
-        if (metarLayerGroup) map.removeLayer(metarLayerGroup);
+        clearMetarLayer();
         metarLayerGroup = newGroup;
         metarLayerGroup.addTo(map);
-        ledMarkers = [];
-        const count = Object.keys(weatherData).length;
-        if (count > 0) {
-          dataStatus.set("metar", "ok", 100, `${count} stns`);
-          setStatus(`✅ ${count} METAR stations loaded`, "ok");
-        } else {
-          dataStatus.set("metar", "ok", 100, "0 in view");
-          setStatus("No METAR stations in view", "");
-        }
+        metarLoaded = { box, time: Date.now() };
+        const count = stations.length;
+        dataStatus.set("metar", "ok", 100, `${count} stns${note}`);
+        if (count > 0)
+          setStatus(`✅ ${count} METAR stations via ${source}${note}`, "ok");
+        else setStatus("No METAR stations in view", "");
       }
 
       // ===== NAVAIDS & WAYPOINTS =====
@@ -3495,22 +3698,24 @@
         dataStatus.set("sta", "loading", 30);
         const b = map.getBounds();
         const cacheKey = navaidCacheKey(b);
-        let data = navaidCache[cacheKey];
+        let data = navaidCache[cacheKey],
+          builtIn = false;
         if (!data) {
-          const url = `https://aviationweather.gov/api/data/navaid?bbox=${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}&format=json`;
           try {
-            let res;
-            try {
-              res = await fetch(url);
-              if (!res.ok) throw new Error("direct");
-            } catch (e) {
-              res = await fetchWithProxy(url);
-            }
-            if (res.ok) data = await res.json();
-          } catch (e) {}
-          if (!data || data.length === 0)
+            const bbox = [
+              Math.max(-90, b.getSouth()),
+              Math.max(-180, b.getWest()),
+              Math.min(90, b.getNorth()),
+              Math.min(180, b.getEast()),
+            ]
+              .map((v) => v.toFixed(2))
+              .join(",");
+            data = await relayJson(`/navaid?bbox=${bbox}`);
+            navaidCache[cacheKey] = data; // only real results are cached, so a failure can recover
+          } catch (e) {
+            builtIn = true;
             data = NASR_VORS.filter((n) => b.contains([n.lat, n.lon]));
-          navaidCache[cacheKey] = data;
+          }
         }
         // Re-check after the await — the user may have toggled STA off while the fetch was in flight
         if (!efisSta.classList.contains("active")) {
@@ -3537,7 +3742,7 @@
           );
           staMarkers.push(m);
         });
-        dataStatus.set("sta", "ok", 100, `${data.length}`);
+        dataStatus.set("sta", "ok", 100, `${data.length}${builtIn ? " built-in" : ""}`);
       }
 
       async function loadWaypoints() {
@@ -3556,22 +3761,24 @@
         dataStatus.set("wpt", "loading", 30);
         const b = map.getBounds();
         const cacheKey = navaidCacheKey(b);
-        let data = fixCache[cacheKey];
+        let data = fixCache[cacheKey],
+          builtIn = false;
         if (!data) {
-          const url = `https://aviationweather.gov/api/data/fix?bbox=${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}&format=json`;
           try {
-            let res;
-            try {
-              res = await fetch(url);
-              if (!res.ok) throw new Error("direct");
-            } catch (e) {
-              res = await fetchWithProxy(url);
-            }
-            if (res.ok) data = await res.json();
-          } catch (e) {}
-          if (!data || data.length === 0)
+            const bbox = [
+              Math.max(-90, b.getSouth()),
+              Math.max(-180, b.getWest()),
+              Math.min(90, b.getNorth()),
+              Math.min(180, b.getEast()),
+            ]
+              .map((v) => v.toFixed(2))
+              .join(",");
+            data = await relayJson(`/fix?bbox=${bbox}`);
+            fixCache[cacheKey] = data; // only real results are cached, so a failure can recover
+          } catch (e) {
+            builtIn = true;
             data = NASR_WPTS.filter((n) => b.contains([n.lat, n.lon]));
-          fixCache[cacheKey] = data;
+          }
         }
         // Re-check after the await — the user may have toggled WPT off while the fetch was in flight
         if (!efisWpt.classList.contains("active")) {
@@ -3596,7 +3803,7 @@
           m.bindPopup(`<b>${f.id}</b><br>Type: RNAV Fix`);
           wptMarkers.push(m);
         });
-        dataStatus.set("wpt", "ok", 100, `${data.length}`);
+        dataStatus.set("wpt", "ok", 100, `${data.length}${builtIn ? " built-in" : ""}`);
       }
 
       // ===== RUNWAYS =====
@@ -3702,141 +3909,115 @@
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="filter:drop-shadow(1px 1px 1px rgba(0,0,0,0.5));"><g ${rotate}><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z" fill="${color}" stroke="#000" stroke-width="1"/></g></svg>`;
       };
 
+      // ADSB.lol through the relay. Its free allowance is counted per day, so we only ask when
+      // the data is due for an update or the map has moved outside the area already loaded.
+      const TRAFFIC_INTERVAL = 30000; // normal refresh
+      const TRAFFIC_MAX_AGE = 90000; // remove aircraft if nothing newer has arrived
+      let trafficSeq = 0;
+      let trafficAbortCtrl = null;
+      let lastTrafficUpdate = 0;
+      let lastTrafficAttempt = 0;
+      let trafficBlockedUntil = 0;
+      let trafficArea = null; // { lat, lon, dist } covered by the aircraft on screen
+      function trafficView() {
+        const c = map.getCenter();
+        const ne = map.getBounds().getNorthEast();
+        return {
+          lat: c.lat,
+          lon: c.wrap().lng,
+          radius: haversine(c.lat, c.lng, ne.lat, ne.lng) / 1.15078, // NM
+        };
+      }
+      function trafficViewCovered() {
+        if (!trafficArea || Date.now() - lastTrafficUpdate > TRAFFIC_INTERVAL)
+          return false;
+        const v = trafficView();
+        const moved =
+          haversine(v.lat, v.lon, trafficArea.lat, trafficArea.lon) / 1.15078;
+        return moved + Math.min(v.radius, 200) <= trafficArea.dist;
+      }
+      function clearTraffic() {
+        currentProvider = "None";
+        currentTrafficStates = [];
+        trafficArea = null;
+        lastTrafficUpdate = 0;
+        applyTrafficFilters([]);
+      }
+      function parseAircraft(a) {
+        const onGround = a.alt_baro === "ground";
+        const alt = onGround ? 0 : (a.alt_baro ?? a.alt_geom);
+        return {
+          hex: a.hex || "",
+          flight: (a.flight || "").trim(),
+          lat: a.lat,
+          lon: a.lon,
+          onGround,
+          altFt: Number.isFinite(alt) ? alt : null,
+          track: a.track ?? a.true_heading ?? 0,
+          category: a.category || "",
+          type: a.desc || a.t || "",
+          reg: a.r || "",
+          origin: "",
+          squawk: a.squawk || "",
+          vertRate: a.baro_rate ?? a.geom_rate ?? 0,
+          speedMph: a.gs ? a.gs * 1.15078 : 0,
+        };
+      }
       async function loadTraffic() {
+        const mySeq = ++trafficSeq;
+        if (trafficAbortCtrl) trafficAbortCtrl.abort();
         if (!document.getElementById("chk-traffic").checked) {
-          trafficMarkers.forEach((m) => map.removeLayer(m));
-          trafficMarkers = [];
-          currentTrafficStates = [];
-          updateProviderInfo();
+          clearTraffic();
           dataStatus.set("traffic", "off", 0);
           return;
         }
-        dataStatus.set("traffic", "loading", 20);
-        setStatus("Loading ADS-B...");
-        const center = map.getCenter();
-        const bounds = map.getBounds();
-        const ne = bounds.getNorthEast();
-        const distNM = Math.min(
-          250,
-          Math.ceil(
-            haversine(center.lat, center.lng, ne.lat, ne.lng) / 1.15078,
-          ),
-        );
-        const lat = center.lat,
-          lon = center.lng;
-        const providers = [
-          {
-            name: "ADSB.lol",
-            cors: true,
-            url: `https://api.adsb.lol/v2/point/${lat}/${lon}/${distNM}`,
-            parse: (j) =>
-              (j.ac || []).map((a) => ({
-                hex: a.hex,
-                flight: (a.flight || "").trim(),
-                lat: a.lat,
-                lon: a.lon,
-                altFt: a.alt_baro || a.alt_geom || null,
-                track: a.track,
-                category: a.category || "",
-                type: a.desc || a.t || "",
-                reg: a.r || "",
-                origin: a.origin_country || "",
-                squawk: a.squawk || "",
-                vertRate: a.baro_rate || a.geom_rate || 0,
-                speedMph: a.gs ? a.gs * 1.15078 : 0,
-              })),
-          },
-          {
-            name: "Airplanes.live",
-            cors: true,
-            url: `https://api.airplanes.live/v2/point/${lat}/${lon}/${distNM}`,
-            parse: (j) =>
-              (j.ac || []).map((a) => ({
-                hex: a.hex,
-                flight: (a.flight || "").trim(),
-                lat: a.lat,
-                lon: a.lon,
-                altFt: a.alt_baro || a.alt_geom || null,
-                track: a.track,
-                category: a.category || "",
-                type: a.desc || a.t || "",
-                reg: a.r || "",
-                origin: a.origin_country || "",
-                squawk: a.squawk || "",
-                vertRate: a.baro_rate || a.geom_rate || 0,
-                speedMph: a.gs ? a.gs * 1.15078 : 0,
-              })),
-          },
-          {
-            name: "adsb.fi",
-            cors: false,
-            url: `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${distNM}`,
-            parse: (j) =>
-              (j.ac || []).map((a) => ({
-                hex: a.hex,
-                flight: (a.flight || "").trim(),
-                lat: a.lat,
-                lon: a.lon,
-                altFt: a.alt_baro || a.alt_geom || null,
-                track: a.track,
-                category: a.category || "",
-                type: a.desc || a.t || "",
-                reg: a.r || "",
-                origin: a.origin_country || "",
-                squawk: a.squawk || "",
-                vertRate: a.baro_rate || a.geom_rate || 0,
-                speedMph: a.gs ? a.gs * 1.15078 : 0,
-              })),
-          },
-        ];
-        dataStatus.set("traffic", "loading", 55);
-        let resultStates = [],
-          successProvider = "None";
-        // Race the providers in parallel — first one to return aircraft wins.
-        // CORS-friendly providers try direct (fast); others go straight through the proxy.
-        const attempts = providers.map((p) =>
-          (async () => {
-            let res;
-            if (p.cors) {
-              try {
-                res = await fetchTimeout(p.url);
-                if (!res.ok) throw new Error("direct");
-              } catch (e) {
-                res = await fetchWithProxy(p.url);
-              }
-            } else {
-              res = await fetchWithProxy(p.url);
-            }
-            if (!res.ok) throw new Error("failed");
-            const j = await res.json();
-            const parsed = p.parse(j);
-            if (!parsed || parsed.length === 0) throw new Error("empty");
-            return { name: p.name, parsed };
-          })(),
-        );
+        if (Date.now() < trafficBlockedUntil) {
+          const mins = Math.ceil((trafficBlockedUntil - Date.now()) / 60000);
+          dataStatus.set("traffic", "error", 0, "Limit reached");
+          setStatus(`ADS-B request limit reached. Trying again in ${mins} min`, "error");
+          return;
+        }
+        trafficAbortCtrl = new AbortController();
+        const signal = trafficAbortCtrl.signal;
+        lastTrafficAttempt = Date.now();
+        dataStatus.set("traffic", "loading", 40);
+        const v = trafficView();
+        // Ask for a bit more than the view so short pans don't need another request
+        const dist = Math.min(250, Math.max(10, Math.ceil((v.radius * 1.25) / 10) * 10));
         try {
-          const winner = await Promise.any(attempts);
-          resultStates = winner.parsed;
-          successProvider = winner.name;
-        } catch (e) {
-          /* all providers failed */
-        }
-        if (resultStates.length > 0) {
-          currentProvider = successProvider;
-          currentTrafficStates = resultStates;
-          applyTrafficFilters(currentTrafficStates);
-          dataStatus.set("traffic", "ok", 100, `${resultStates.length} ac`);
-          setStatus(
-            `✅ ADS-B: ${resultStates.length} via ${successProvider}`,
-            "ok",
+          const data = await relayJson(
+            `/traffic?lat=${v.lat.toFixed(2)}&lon=${v.lon.toFixed(2)}&dist=${dist}`,
+            { signal },
+            12000,
           );
-        } else {
-          currentProvider = "None";
-          currentTrafficStates = [];
-          applyTrafficFilters([]);
-          dataStatus.set("traffic", "error", 0);
-          setStatus("ADS-B Unavailable", "error");
+          if (mySeq !== trafficSeq) return;
+          if (!Array.isArray(data.ac)) throw new Error("Relay needs new code");
+          lastTrafficUpdate = Date.now();
+          trafficArea = { lat: v.lat, lon: v.lon, dist };
+          currentProvider = "ADSB.lol";
+          currentTrafficStates = data.ac
+            .filter(
+              (a) => a.lat != null && a.lon != null && !(a.seen_pos > 60),
+            )
+            .map(parseAircraft);
+          applyTrafficFilters(currentTrafficStates);
+          dataStatus.set("traffic", "ok", 100, `${currentTrafficStates.length} ac`);
+          setStatus(`✅ ADS-B: ${currentTrafficStates.length} via ADSB.lol`, "ok");
+        } catch (e) {
+          if (mySeq !== trafficSeq) return;
+          if (e.status === 429) {
+            const wait = Math.min(Math.max(e.retryAfter || 120, 60), 900);
+            trafficBlockedUntil = Date.now() + wait * 1000;
+          }
+          dataStatus.set("traffic", "error", 0, e.status === 429 ? "Limit reached" : "");
+          setStatus(`ADS-B unavailable: ${e.message}`, "error");
+          expireTraffic();
         }
+      }
+      // Never leave old aircraft positions on the map looking current
+      function expireTraffic() {
+        if (lastTrafficUpdate && Date.now() - lastTrafficUpdate > TRAFFIC_MAX_AGE)
+          clearTraffic();
       }
 
       function applyTrafficFilters(states) {
@@ -3864,6 +4045,16 @@
           const callsign = (s.flight || "").trim();
           if (s.lat == null || s.lon == null) return;
           const altFt = Math.round(s.altFt || 0);
+          const altLabel = s.onGround
+            ? "GND"
+            : s.altFt == null
+              ? "—"
+              : `FL${Math.round(altFt / 100)}`;
+          const altText = s.onGround
+            ? "On ground"
+            : s.altFt == null
+              ? "Not reported"
+              : `${altFt.toLocaleString()} ft`;
           const track = s.track != null ? s.track : 0;
           const isHeli = s.category === "A7";
           const airlineMatch = AIRLINE_CODES.find((c) =>
@@ -3887,7 +4078,7 @@
           if (isHeli) color = "#FF4500";
           const icon = L.divIcon({
             className: "adsb-icon-wrap",
-            html: `<div style="position:relative;">${getTrafficIcon(color, track, isHeli, scale)}<div class="adsb-label" style="font-size:${fontSize}px;left:${labelOffset}px;">${callsign || "—"}<br>FL${Math.round(altFt / 100)}</div></div>`,
+            html: `<div style="position:relative;">${getTrafficIcon(color, track, isHeli, scale)}<div class="adsb-label" style="font-size:${fontSize}px;left:${labelOffset}px;">${callsign || "—"}<br>${altLabel}</div></div>`,
             iconSize: [iconSize, iconSize],
             iconAnchor: [iconSize / 2, iconSize / 2],
           });
@@ -3918,7 +4109,7 @@
           if (s.category) popupHtml += `<b>Category:</b> ${s.category}<br>`;
           if (s.origin) popupHtml += `<b>Origin Country:</b> ${s.origin}<br>`;
           if (s.squawk) popupHtml += `<b>Squawk:</b> ${s.squawk}<br>`;
-          popupHtml += `<hr style="margin:4px 0;border:0;border-top:1px solid #ddd;"><b>Altitude:</b> ${altFt.toLocaleString()} ft<br><b>Ground Speed:</b> ${Math.round(s.speedMph)} mph<br><b>Vertical Rate:</b> ${vrStr}<br><b>Track:</b> ${track != null ? Math.round(track) : "N/A"}°<br><b>Position:</b> ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}<br><div style="font-size:10px;color:#888;margin-top:4px;">Source: ${currentProvider}</div></div>`;
+          popupHtml += `<hr style="margin:4px 0;border:0;border-top:1px solid #ddd;"><b>Altitude:</b> ${altText}<br><b>Ground Speed:</b> ${Math.round(s.speedMph)} mph<br><b>Vertical Rate:</b> ${vrStr}<br><b>Track:</b> ${track != null ? Math.round(track) : "N/A"}°<br><b>Position:</b> ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}<br><div style="font-size:10px;color:#888;margin-top:4px;">Source: ${currentProvider}</div></div>`;
           marker.bindPopup(popupHtml, { maxWidth: 300 });
           // Lazily look up the origin→destination route when the popup is opened
           if (callsign) {
@@ -3951,73 +4142,34 @@
           el.innerHTML = routeCache[cs];
           return;
         }
-        let html = null;
+        let html = null,
+          failed = false;
 
-        // --- Source 1: adsb.lol routeset (good cargo/airline coverage, returns ICAO airports) ---
+        // adsbdb.com: free, no key, and allows browser access
         try {
-          const res = await fetch("https://api.adsb.lol/api/0/routeset", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              planes: [{ callsign: cs, lat: lat || 0, lng: lon || 0 }],
-            }),
-          });
+          const res = await fetchTimeout(
+            `https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`,
+          );
           if (res.ok) {
-            const data = await res.json();
-            const entry = Array.isArray(data) ? data[0] : null;
-            if (entry && entry._airports && entry._airports.length >= 2) {
-              const codes = entry._airports
-                .map((a) => a.icao || a.iata)
-                .filter(Boolean);
-              if (codes.length >= 2) html = fmtRoute(codes);
-            } else if (
-              entry &&
-              entry.airport_codes &&
-              entry.airport_codes.includes("-")
-            ) {
-              const parts = entry.airport_codes
-                .split("-")
-                .map((p) => p.trim())
-                .filter(Boolean);
-              if (parts.length >= 2) html = fmtRoute(parts);
-            }
+            const r = (await res.json()).response?.flightroute;
+            const codes = [r?.origin, r?.midpoint, r?.destination]
+              .filter(Boolean)
+              .map((a) => a.icao_code || a.iata_code)
+              .filter(Boolean);
+            if (codes.length >= 2) html = fmtRoute(codes);
+          } else if (res.status !== 404) {
+            failed = true;
           }
         } catch (e) {
-          /* try next source */
+          failed = true;
         }
-
-        // --- Source 2: hexdb.io callsign route (IATA) ---
-        if (!html) {
-          try {
-            const url = `https://hexdb.io/callsign-route-iata?callsign=${encodeURIComponent(cs)}`;
-            let res;
-            try {
-              res = await fetch(url);
-              if (!res.ok) throw new Error("direct");
-            } catch (e) {
-              res = await fetchWithProxy(url);
-            }
-            if (res && res.ok) {
-              const txt = (await res.text()).trim();
-              let route = txt;
-              if (txt.startsWith("{")) {
-                try {
-                  route = JSON.parse(txt).route || "";
-                } catch (e) {
-                  route = "";
-                }
-              }
-              if (route && route.includes("-")) {
-                const parts = route
-                  .split("-")
-                  .map((p) => p.trim())
-                  .filter(Boolean);
-                if (parts.length >= 2) html = fmtRoute(parts);
-              }
-            }
-          } catch (e) {
-            /* fall through */
-          }
+        if (failed) {
+          // Don't remember a failed lookup, so it can work next time
+          const failEl = document.getElementById(`route-${routeKey}`);
+          if (failEl)
+            failEl.innerHTML =
+              '<b>Route:</b> <span style="color:#888;">lookup unavailable</span>';
+          return;
         }
 
         if (!html)
@@ -4090,14 +4242,14 @@
           return;
         }
         try {
-          const pointRes = await fetchWithProxy(
+          const pointRes = await fetchRetry(
             `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`,
           );
           if (!pointRes.ok) throw new Error("Point API failed");
           dataStatus.set("forecast", "loading", 60);
           const pointData = await pointRes.json();
           const { gridId, gridX, gridY } = pointData.properties;
-          const fcRes = await fetchWithProxy(
+          const fcRes = await fetchRetry(
             `https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}/forecast`,
           );
           if (!fcRes.ok) throw new Error("Forecast API failed");
@@ -4163,9 +4315,9 @@
               dataStatus.set("nws", "idle", 0, "US only");
               return;
             }
-            url = `https://api.weather.gov/alerts/active?point=${center.lat.toFixed(4)},${center.lng.toFixed(4)}&limit=20`;
+            url = `https://api.weather.gov/alerts/active?point=${center.lat.toFixed(4)},${center.lng.toFixed(4)}`;
           }
-          const res = await fetchWithProxy(url);
+          const res = await fetchRetry(url);
           if (!res.ok) throw new Error(`API error: ${res.status}`);
           const data = await res.json();
           const features = data.features || [];
@@ -4996,13 +5148,7 @@
       });
       chkTraffic.addEventListener("change", () => {
         efisTfc.classList.toggle("active", chkTraffic.checked);
-        if (chkTraffic.checked) loadTraffic();
-        else {
-          trafficMarkers.forEach((m) => map.removeLayer(m));
-          trafficMarkers = [];
-          currentTrafficStates = [];
-          updateProviderInfo();
-        }
+        loadTraffic(); // also clears the aircraft when switched off
       });
       efisWxr.addEventListener("click", () => {
         chkRadar.checked = !chkRadar.checked;
@@ -5058,7 +5204,6 @@
             map.removeLayer(radarLayer);
             map.addLayer(radarLayer);
           }
-          if (chkTraffic.checked) loadTraffic();
         }, 100);
         efisDrk.classList.toggle("active", isNight);
         updateISSTrack();
@@ -5124,9 +5269,50 @@
       document
         .getElementById("chk-citylabels")
         .addEventListener("change", updateCityLabels);
+      const cartoKeyInput = document.getElementById("carto-api-key");
+      cartoKeyInput.addEventListener("change", () => saveCartoKey(true));
+      cartoKeyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveCartoKey(true);
+          cartoKeyInput.blur();
+        }
+      });
+      // Data relay address: save, then check that it answers
+      document.getElementById("relay-url").value = relayUrl;
+      async function saveAndTestRelay() {
+        const led = document.getElementById("relay-led");
+        const st = document.getElementById("relay-status");
+        const show = (color, text) => {
+          led.style.background = color;
+          st.style.color = color;
+          st.textContent = text;
+        };
+        const typed = document.getElementById("relay-url").value.trim();
+        if (typed && !cleanRelayUrl(typed))
+          return show("#ff6b6b", "That doesn't look like a web address");
+        setRelayUrl(typed);
+        show("#FFC107", "Testing...");
+        try {
+          const h = await relayJson("/health", {}, 10000);
+          if (h.service !== "aeroview-relay") throw new Error("Relay needs new code");
+          show(
+            "#51cf66",
+            `Connected (v${h.version}). ADSB.lol key: ${h.adsbKey ? "set" : "not set"}`,
+          );
+          trafficBlockedUntil = 0;
+          loadTraffic();
+          loadViewportMETARs(true);
+        } catch (e) {
+          show("#ff6b6b", e.message);
+        }
+      }
       document
-        .getElementById("carto-api-key")
-        .addEventListener("change", updateCartoUrls);
+        .getElementById("btn-relay-test")
+        .addEventListener("click", saveAndTestRelay);
+      document.getElementById("relay-url").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") saveAndTestRelay();
+      });
       // Show/hide the DATA tab on the info widget
       function applyDataTabVisibility() {
         const show = document.getElementById("chk-data-widget").checked;
@@ -5217,7 +5403,7 @@
             });
             if (!res.ok) throw new Error("direct");
           } catch (e) {
-            res = await fetchWithProxy(url);
+            res = await fetchRetry(url);
           }
           if (!res.ok) throw new Error(`NWS ${res.status}`);
           const data = await res.json();
@@ -5276,7 +5462,7 @@
             res = await fetch(url, { headers: { Accept: "application/json" } });
             if (!res.ok) throw new Error("direct");
           } catch (e) {
-            res = await fetchWithProxy(url);
+            res = await fetchRetry(url);
           }
           if (res.ok) {
             const data = await res.json();
@@ -5374,7 +5560,7 @@
         .addEventListener("click", loadTraffic);
       ["flt-ga", "flt-airlines", "flt-specific", "flt-alt"].forEach((id) => {
         document.getElementById(id).addEventListener("change", () => {
-          if (trafficMarkers.length || chkTraffic.checked) loadTraffic();
+          applyTrafficFilters(currentTrafficStates); // filters work on data already loaded
         });
       });
       document.getElementById("iss-jump-btn").addEventListener("click", () => {
@@ -5446,7 +5632,7 @@
           }
 
           // Traffic: only if the TFC toggle or checkbox is active
-          if (chkTraffic.checked) loadTraffic();
+          if (chkTraffic.checked && !trafficViewCovered()) loadTraffic();
         }, 800);
       });
       map.on("zoomend", drawRunways);
@@ -5479,6 +5665,7 @@
           flyAllowPlaces: document.getElementById("fly-allow-places").checked,
           cityLabels: document.getElementById("chk-citylabels").checked,
           cartoApiKey: getCartoKey(),
+          relayUrl,
           dataWidget: document.getElementById("chk-data-widget").checked,
           satellite: document.getElementById("sat-select").value,
           view: {
@@ -5497,6 +5684,7 @@
           document.getElementById("carto-api-key").value = cfg.cartoApiKey;
           updateCartoUrls();
         }
+        if (cfg.relayUrl) setRelayUrl(cfg.relayUrl);
         if (cfg.theme === "night" && !isNight) {
           isNight = true;
           document.body.classList.add("night-mode");
@@ -5571,6 +5759,14 @@
         if (cfg.dataWidget !== undefined) {
           document.getElementById("chk-data-widget").checked = cfg.dataWidget;
           applyDataTabVisibility();
+      (function restoreCartoKey() {
+        const savedKey = getCartoKey();
+        if (savedKey) {
+          document.getElementById("carto-api-key").value = savedKey;
+          setCartoKeyStatus(true, "Success — key loaded");
+          updateCartoUrls();
+        }
+      })();
         }
         if (cfg.satellite) {
           document.getElementById("sat-select").value = cfg.satellite;
@@ -5702,10 +5898,26 @@
             `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?_=${Date.now()}`,
           );
       }, 180000);
+      // Traffic: refresh every 30 s while the page is on screen, and drop stale aircraft
+      function trafficTick() {
+        if (!chkTraffic.checked) return;
+        expireTraffic();
+        if (
+          !document.hidden &&
+          Date.now() >= trafficBlockedUntil &&
+          Date.now() - lastTrafficAttempt >= TRAFFIC_INTERVAL
+        )
+          loadTraffic();
+      }
+      setInterval(trafficTick, 5000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        trafficTick();
+        loadViewportMETARs();
+      });
       setInterval(() => {
-        if (chkTraffic.checked) loadTraffic();
-      }, 60000);
-      setInterval(loadViewportMETARs, 300000);
+        if (!document.hidden) loadViewportMETARs(true);
+      }, 300000);
       setInterval(loadNWSAlerts, 60000);
       setInterval(loadISS, 30000);
       setInterval(() => {
