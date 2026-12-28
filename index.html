@@ -1307,6 +1307,22 @@
                 like Louisville, Chicago, Miami stand out. Only visible in dark
                 mode.
               </div>
+              <div class="s-row" style="margin-top: 10px">
+                <label for="carto-api-key">CARTO API Key (optional)</label>
+                <input
+                  type="text"
+                  id="carto-api-key"
+                  placeholder="Paste key from carto.com/basemaps/apikey"
+                  spellcheck="false"
+                />
+                <div class="zone-help" style="margin-top: 4px">
+                  Required for <strong>Dark Mode</strong> and bright city labels
+                  (day mode uses Esri and needs no key). Free keys available at
+                  <a href="https://carto.com/basemaps/apikey/" target="_blank"
+                    >carto.com/basemaps/apikey</a
+                  >.
+                </div>
+              </div>
             </div>
             <div class="s-group">
               <div class="s-label">
@@ -2835,17 +2851,23 @@
         "https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
         { attribution: "© Esri", maxZoom: 19 },
       );
-      const nightLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        {
-          attribution: "© OpenStreetMap, © CARTO",
-          subdomains: "abcd",
-          maxZoom: 20,
-        },
-      );
+      function getCartoKey() {
+        return (document.getElementById("carto-api-key")?.value || "").trim();
+      }
+      function buildCartoUrl(path) {
+        const key = getCartoKey();
+        const qs = key ? `?key=${encodeURIComponent(key)}` : "";
+        return `https://{s}.basemaps.cartocdn.com/${path}/{z}/{x}/{y}{r}.png${qs}`;
+      }
+
+      const nightLayer = L.tileLayer(buildCartoUrl("dark_all"), {
+        attribution: "© OpenStreetMap, © CARTO",
+        subdomains: "abcd",
+        maxZoom: 20,
+      });
       // Major-city / place labels overlay (bright, labels only) — used to make city names pop in dark mode
       const cityLabelsLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/dark_only_labels/{z}/{x}/{y}{r}.png",
+        buildCartoUrl("rastertiles/dark_only_labels"),
         {
           attribution: "© CARTO",
           subdomains: "abcd",
@@ -2853,6 +2875,11 @@
           pane: "cityLabelsPane",
         },
       );
+
+      function updateCartoUrls() {
+        nightLayer.setUrl(buildCartoUrl("dark_all"));
+        cityLabelsLayer.setUrl(buildCartoUrl("rastertiles/dark_only_labels"));
+      }
 
       // ===== WEATHER RADAR =====
       // ===== WEATHER RADAR =====
@@ -5097,6 +5124,9 @@
       document
         .getElementById("chk-citylabels")
         .addEventListener("change", updateCityLabels);
+      document
+        .getElementById("carto-api-key")
+        .addEventListener("change", updateCartoUrls);
       // Show/hide the DATA tab on the info widget
       function applyDataTabVisibility() {
         const show = document.getElementById("chk-data-widget").checked;
@@ -5448,6 +5478,7 @@
           mobileDisplay: document.getElementById("mobile-display").value,
           flyAllowPlaces: document.getElementById("fly-allow-places").checked,
           cityLabels: document.getElementById("chk-citylabels").checked,
+          cartoApiKey: getCartoKey(),
           dataWidget: document.getElementById("chk-data-widget").checked,
           satellite: document.getElementById("sat-select").value,
           view: {
@@ -5461,6 +5492,10 @@
         if (!cfg) return;
         if (cfg.airports) {
           activeAirports = cfg.airports;
+        }
+        if (cfg.cartoApiKey !== undefined) {
+          document.getElementById("carto-api-key").value = cfg.cartoApiKey;
+          updateCartoUrls();
         }
         if (cfg.theme === "night" && !isNight) {
           isNight = true;
